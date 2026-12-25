@@ -11,12 +11,14 @@ let api: Server
 let mcp: Server
 let mcpUrl: string
 const seenKeys: string[] = []
+const seenForwardedFor: string[] = []
 const logs: string[] = []
 
 before(async () => {
   // A stand-in for Botifiy API on localhost.
   api = createServer((req, res) => {
     seenKeys.push(String(req.headers['x-api-key']))
+    seenForwardedFor.push(String(req.headers['x-forwarded-for']))
     res.setHeader('content-type', 'application/json')
     if (req.url === '/api/auth/me') return res.end(JSON.stringify(CUSTOMER_PROFILE))
     if (req.url === '/api/instances') return res.end(JSON.stringify({ instances: [{ id: 'i1', state: 'connected' }] }))
@@ -69,6 +71,16 @@ test('accepts the x-api-key header too', async () => {
   const c = await client({ 'x-api-key': 'btf_other_key_123456' })
   const tools = await c.listTools()
   assert.ok(tools.tools.some((t) => t.name === 'send_text_message'))
+  await c.close()
+})
+
+test("forwards the caller's address to Botifiy API in X-Forwarded-For", async () => {
+  const c = await client({ authorization: 'Bearer btf_forward_key_123456', 'x-forwarded-for': '203.0.113.7' })
+  await c.callTool({ name: 'list_instances', arguments: {} })
+  assert.ok(
+    seenForwardedFor.some((value) => value === '203.0.113.7, 127.0.0.1'),
+    `expected "203.0.113.7, 127.0.0.1", got ${JSON.stringify(seenForwardedFor.slice(-3))}`,
+  )
   await c.close()
 })
 

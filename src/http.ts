@@ -112,12 +112,18 @@ export function startHttpServer(options: HttpServerOptions): Promise<Server> {
       return rpcError(res, status, (error as Error).message)
     }
 
+    // Pass the caller's address on, so Botifiy API's per-IP limits count each caller, not this server.
+    const incoming = req.headers['x-forwarded-for']
+    const chain = [typeof incoming === 'string' ? incoming : undefined, req.socket.remoteAddress?.replace(/^::ffff:/, '')]
+      .filter(Boolean)
+      .join(', ')
     const mcp = createBotifiyServer({
       apiKey,
       baseUrl: apiBaseUrl,
       allowInsecureBaseUrl: options.allowInsecureBaseUrl,
       transport: 'http',
       guard: state.guard,
+      extraHeaders: chain ? { 'x-forwarded-for': chain } : undefined,
     })
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
     res.on('close', () => {

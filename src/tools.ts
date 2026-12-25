@@ -167,7 +167,7 @@ export const tools: ToolDefinition[] = [
     title: 'Link a number with a QR code',
     description:
       'Start linking a WhatsApp number to an instance and return the QR code as an image. Show it to the user: on the phone, WhatsApp > Linked devices > Link a device, then scan. ' +
-      'A QR code expires in about 20 seconds; call this tool again for a fresh one. Then call get_instance until state is "connected". ' +
+      'QR codes are short-lived: if scanning fails, call this tool again for a fresh one. Then call get_instance until state is "connected". ' +
       'On an instance that is already linked it changes nothing and returns its current state.',
     operationIds: ['connectInstance', 'getInstance'],
     bodyFields: ['waitForQr'],
@@ -202,7 +202,7 @@ export const tools: ToolDefinition[] = [
       }
       return [
         { type: 'image', data: match[2]!, mimeType: match[1]! },
-        ...json(summary, 'Scan this QR code with WhatsApp on the phone: Linked devices > Link a device. It expires in about 20 seconds.'),
+        ...json(summary, 'Scan this QR code with WhatsApp on the phone: Linked devices > Link a device. It is short-lived; ask again if it expires.'),
       ]
     },
   },

@@ -52,6 +52,8 @@ export type ClientOptions = {
   fetch?: typeof fetch
   /** Send requests wait up to 20 seconds for WhatsApp, so the default leaves room for that. */
   timeoutMs?: number
+  /** Extra headers on every request, for example X-Forwarded-For from the remote server. */
+  extraHeaders?: Record<string, string>
 }
 
 export function normalizeBaseUrl(raw: string | undefined, allowInsecure = false): string {
@@ -75,6 +77,7 @@ export class BotifiyClient {
   private readonly userAgent: string
   private readonly fetchImpl: typeof fetch
   private readonly timeoutMs: number
+  private readonly extraHeaders: Record<string, string>
 
   constructor(options: ClientOptions) {
     this.apiKey = options.apiKey.trim()
@@ -82,6 +85,7 @@ export class BotifiyClient {
     this.userAgent = `botifiy-mcp/${VERSION} (${options.transport})`
     this.fetchImpl = options.fetch ?? fetch
     this.timeoutMs = options.timeoutMs ?? 40_000
+    this.extraHeaders = options.extraHeaders ?? {}
   }
 
   async call(operationId: OperationId, options: CallOptions = {}): Promise<ApiResponse> {
@@ -97,6 +101,7 @@ export class BotifiyClient {
     }
 
     const headers: Record<string, string> = {
+      ...this.extraHeaders,
       accept: 'application/json, image/png',
       'user-agent': this.userAgent,
       'x-api-key': this.apiKey,

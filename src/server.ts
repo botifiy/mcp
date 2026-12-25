@@ -23,6 +23,8 @@ export type ServerOptions = {
   /** Share one guard across requests of the same key (remote server); a new one otherwise. */
   guard?: SendGuard
   fetch?: typeof fetch
+  /** Extra headers sent to Botifiy API (the remote server forwards the caller's IP). */
+  extraHeaders?: Record<string, string>
 }
 
 export class AccessError extends Error {}
@@ -37,6 +39,7 @@ export function createBotifiyServer(options: ServerOptions): McpServer {
         transport: options.transport,
         allowInsecureBaseUrl: options.allowInsecureBaseUrl,
         fetch: options.fetch,
+        extraHeaders: options.extraHeaders,
       })
     : undefined
 

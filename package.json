@@ -1,6 +1,6 @@
 {
   "name": "@botifiy/mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for Botifiy API: link a WhatsApp number with a QR code, send messages and manage webhooks from Claude, Cursor, VS Code and other AI tools.",
   "mcpName": "io.github.botifiy/mcp",
   "type": "module",
