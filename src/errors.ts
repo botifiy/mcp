@@ -40,13 +40,17 @@ export function describeFailure(error: unknown): Record<string, unknown> {
   if (error instanceof BotifiyApiError) {
     const body = error.body ?? {}
     const known = typeof body.errorCode === 'string' ? explainErrorCode(body.errorCode) : undefined
+    const action = body.action ?? known?.action
     return {
       status: error.status || undefined,
       ...body,
       error: body.error ?? error.message,
-      action: body.action ?? known?.action,
+      action,
       retryable: body.retryable ?? known?.retryable,
-      hint: statusHint(error.status),
+      hint:
+        action === 'retry_later_with_new_idempotency_key'
+          ? 'This attempt is finished. To try again later, call the tool again with a new idempotencyKey (any new value); the same content without one returns this result.'
+          : statusHint(error.status),
     }
   }
   return { error: error instanceof Error ? error.message : String(error) }

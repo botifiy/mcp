@@ -105,6 +105,19 @@ test('API errors come back with errorCode, retryable, action and retry-after', a
   assert.match(limited.hint, /retryAfterSeconds/)
 })
 
+test('errors that need a new idempotency key say so', async () => {
+  const { impl } = fakeFetch([
+    (r) =>
+      r.url.endsWith('/messages/text')
+        ? { status: 410, body: { error: 'Expired', errorCode: 'MESSAGE_EXPIRED', retryable: true, action: 'retry_later_with_new_idempotency_key' } }
+        : undefined,
+  ])
+  const { client } = await connect({ fetch: impl })
+  const failure = jsonOf(await client.callTool({ name: 'send_text_message', arguments: { instanceId: INSTANCE, to: '201000000000', text: 'Hi' } }))
+  assert.equal(failure.errorCode, 'MESSAGE_EXPIRED')
+  assert.match(failure.hint, /new idempotencyKey/)
+})
+
 test('connect_instance returns the QR code as an image', async () => {
   const png = Buffer.from('iVBORw0KGgo=', 'base64').toString('base64')
   const { impl, requests } = fakeFetch([
