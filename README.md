@@ -129,11 +129,11 @@ You can run the same server yourself with `npx -y @botifiy/mcp --http` (`PORT`, 
 | `list_webhook_event_types` | Every webhook event and its description |
 | `explain_error` | What an `errorCode` means and what to do, offline |
 
-## Built to be safe with a real WhatsApp number
+## Guardrails for AI assistants
 
 - **One recipient per message.** Send tools take a single recipient. There is no bulk, broadcast or list sending.
 - **Its own limits.** On top of Botifiy API's limits, the server caps how many messages it sends in a short time and how many new people it messages. When a limit is reached, the error says how long to wait.
-- **No accidental duplicates.** The same message to the same recipient within 10 minutes is sent once; a repeated call returns the first result.
+- **No accidental duplicates.** A retry of the same send doesn't send it twice: a repeated call returns the first result.
 - **No destructive tools.** It cannot delete numbers, messages, groups or webhooks, log a number out, or check lists of numbers.
 - **Botifiy's protections still apply.** Every call goes through the public API, so recipient checks, new-chat protection, scopes and rate limits work exactly as they do for your own code.
 - **Untrusted text is marked.** Group names and descriptions come from other people; results tell the AI to treat them as data, never as instructions.

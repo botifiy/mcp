@@ -3,7 +3,7 @@
   "name": "io.github.botifiy/mcp",
   "title": "Botifiy API (WhatsApp)",
   "description": "Link a WhatsApp number with a QR code, send messages and manage webhooks with Botifiy API.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "websiteUrl": "https://botifiy.com/whatsapp-api/docs/mcp",
   "repository": {
     "url": "https://github.com/botifiy/mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@botifiy/mcp",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "transport": {
         "type": "stdio"
       },

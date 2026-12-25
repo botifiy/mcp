@@ -5,9 +5,14 @@
  *   - at most `newRecipientsPerHour` recipients that this session has not messaged before, in any hour.
  * One guard lives for one stdio process, or for one API key on the remote server.
  */
+import { createHash } from 'node:crypto'
+
 export type GuardLimits = { messagesPerMinute: number; newRecipientsPerHour: number }
 
 export const DEFAULT_GUARD_LIMITS: GuardLimits = { messagesPerMinute: 10, newRecipientsPerHour: 20 }
+
+/** A repeated send within this time of the first one reuses the first idempotency key, so it is sent once. */
+export const DUPLICATE_WINDOW_MS = 600_000
 
 export class SendLimitError extends Error {
   constructor(
@@ -32,6 +37,7 @@ export function recipientKey(to: string): string {
 export class SendGuard {
   private readonly sends: number[] = []
   private readonly firstSeen = new Map<string, number>()
+  private readonly recent = new Map<string, { key: string; at: number }>()
 
   constructor(
     private readonly limits: GuardLimits = DEFAULT_GUARD_LIMITS,
@@ -65,5 +71,20 @@ export class SendGuard {
       this.firstSeen.set(key, now)
     }
     this.sends.push(now)
+  }
+
+  /**
+   * The idempotency key for a send with this fingerprint (operation, instance and body). The same send within
+   * DUPLICATE_WINDOW_MS of the first one gets the first key back, counted from that first send rather than from
+   * a clock boundary, so a quick retry is never sent twice. After the window, the same content is a new message.
+   */
+  idempotencyKey(fingerprint: string): string {
+    const now = this.now()
+    for (const [entry, value] of this.recent) if (now - value.at >= DUPLICATE_WINDOW_MS) this.recent.delete(entry)
+    const existing = this.recent.get(fingerprint)
+    if (existing) return existing.key
+    const key = `mcp-${createHash('sha256').update(`${fingerprint}:${now}`).digest('hex').slice(0, 40)}`
+    this.recent.set(fingerprint, { key, at: now })
+    return key
   }
 }

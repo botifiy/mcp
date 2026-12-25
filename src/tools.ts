@@ -78,7 +78,7 @@ const idempotencyKey = z
   .max(200)
   .optional()
   .describe(
-    'Optional. The same message to the same recipient within 10 minutes is sent once and the first result is returned. Pass a new value only to send an identical message again on purpose.',
+    'Optional. If you leave it out, the same message to the same recipient within 10 minutes of the first call is sent once and the first result is returned. Pass a new value only to send an identical message again on purpose.',
   )
 
 const SEND_NOTE =
@@ -86,12 +86,16 @@ const SEND_NOTE =
   'Only message people who expect it. This server limits how many messages and new recipients it sends to in a short time; when a limit is reached the error says how long to wait. ' +
   'The result has a messageId: use get_message_status to follow it.'
 
-/** Same content to the same recipient within the same 10-minute window gets the same key, so a repeated call sends once. */
-function sendKey(explicit: string | undefined, operationId: string, instance: string, body: Record<string, unknown>): string {
+/** Same content to the same recipient shortly after the first send gets the same key (see SendGuard.idempotencyKey). */
+function sendKey(
+  explicit: string | undefined,
+  guard: SendGuard,
+  operationId: string,
+  instance: string,
+  body: Record<string, unknown>,
+): string {
   if (explicit) return explicit
-  const bucket = Math.floor(Date.now() / 600_000)
-  const digest = createHash('sha256').update(JSON.stringify([operationId, instance, body, bucket])).digest('hex')
-  return `mcp-${digest.slice(0, 40)}`
+  return guard.idempotencyKey(createHash('sha256').update(JSON.stringify([operationId, instance, body])).digest('hex'))
 }
 
 function compact(body: Record<string, unknown>): Record<string, unknown> {
@@ -110,7 +114,7 @@ async function send(
   const response = await ctx.client.call(operationId, {
     path: { instanceId: args.instanceId },
     body: payload,
-    idempotencyKey: sendKey(args.idempotencyKey, operationId, args.instanceId, payload),
+    idempotencyKey: sendKey(args.idempotencyKey, ctx.guard, operationId, args.instanceId, payload),
   })
   const result = response.body as Record<string, unknown> | null
   const note =
