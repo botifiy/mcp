@@ -1,0 +1,40 @@
+name: Publish to the MCP Registry
+
+# Publishes server.json to https://registry.modelcontextprotocol.io as io.github.botifiy/mcp.
+# GitHub OIDC proves this repository belongs to the botifiy organization: no token is stored.
+# Run it by hand (Actions > Publish to the MCP Registry > Run workflow) after the npm version in server.json is live,
+# or let a GitHub release run it.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      MCP_PUBLISHER_VERSION: 1.8.42
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install mcp-publisher (official release, checksum verified)
+        run: |
+          base="https://github.com/modelcontextprotocol/registry/releases/download/v${MCP_PUBLISHER_VERSION}"
+          curl -sSL -o mcp-publisher.tar.gz "$base/mcp-publisher_linux_amd64.tar.gz"
+          curl -sSL -o checksums.txt "$base/registry_${MCP_PUBLISHER_VERSION}_checksums.txt"
+          expected=$(grep " mcp-publisher_linux_amd64.tar.gz$" checksums.txt | awk '{print $1}')
+          echo "$expected  mcp-publisher.tar.gz" | sha256sum -c -
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
+
+      - name: The npm version in server.json is published
+        run: |
+          version=$(jq -r '.packages[0].version' server.json)
+          test "$(npm view @botifiy/mcp@$version version)" = "$version"
+
+      - run: ./mcp-publisher validate
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish
