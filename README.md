@@ -10,7 +10,7 @@ Use [Botifiy API](https://botifiy.com/whatsapp-api) from Claude, Cursor, VS Code
 ## What you need
 
 - A Botifiy API key. There is no self-serve sign-up yet: [message us on WhatsApp](https://wa.me/201098169094?text=Hi%2C%20I%27d%20like%20to%20try%20Botifiy%20API%20free%20for%203%20days%20%28from%20page%3A%20github%20mcp%29) to start the free trial and get your key.
-- Node.js 18.17 or later (for `npx`).
+- Node.js 20 or later (for `npx`).
 
 Keep the key out of shared files and repositories. Use a key for one account, not a platform admin key: this server refuses admin keys.
 
