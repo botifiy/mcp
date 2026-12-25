@@ -33,5 +33,19 @@
         }
       ]
     }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://panel.botifiy.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer YOUR_BOTIFIY_API_KEY",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
   ]
 }

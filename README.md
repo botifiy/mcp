@@ -78,6 +78,29 @@ Add this to `.vscode/mcp.json`. VS Code asks for the key once and stores it secu
 
 Run `npx -y @botifiy/mcp` over stdio with `BOTIFIY_API_KEY` in the environment.
 
+## Or use the hosted server
+
+Nothing to install: point a client that supports HTTP MCP servers and custom headers at `https://panel.botifiy.com/mcp`, with your key in the `Authorization` header. The key is passed to Botifiy API with each request and never stored. Same tools, same protections.
+
+```bash
+claude mcp add --transport http botifiy https://panel.botifiy.com/mcp --header "Authorization: Bearer YOUR_API_KEY"
+```
+
+Cursor (`~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "botifiy": {
+      "url": "https://panel.botifiy.com/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+You can run the same server yourself with `npx -y @botifiy/mcp --http` (`PORT`, `HOST` and `BOTIFIY_API_BASE_URL` configure it).
+
 ## Try it
 
 - "List my WhatsApp numbers on Botifiy."
