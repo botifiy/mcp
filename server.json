@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.botifiy/mcp",
+  "title": "Botifiy API (WhatsApp)",
+  "description": "Link a WhatsApp number with a QR code, send messages and manage webhooks with Botifiy API.",
+  "version": "0.1.0",
+  "websiteUrl": "https://botifiy.com/whatsapp-api/docs/mcp",
+  "repository": {
+    "url": "https://github.com/botifiy/mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@botifiy/mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "BOTIFIY_API_KEY",
+          "description": "Your Botifiy API key (from the Botifiy dashboard).",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "BOTIFIY_API_BASE_URL",
+          "description": "Optional. Defaults to https://panel.botifiy.com/api",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

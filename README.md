@@ -1,0 +1,144 @@
+# Botifiy MCP server
+
+Use [Botifiy API](https://botifiy.com/whatsapp-api) from Claude, Cursor, VS Code and other AI tools. Ask in plain language to link a WhatsApp number with a QR code, send a message, check whether it was delivered, or set up a webhook, and the assistant calls Botifiy API for you.
+
+[![npm](https://img.shields.io/npm/v/@botifiy/mcp)](https://www.npmjs.com/package/@botifiy/mcp)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+> Botifiy API is unofficial and is not affiliated with Meta or WhatsApp. It costs $10 per WhatsApp number per month, with no per-message fees, and you can try it free for 3 days.
+
+## What you need
+
+- A Botifiy API key. There is no self-serve sign-up yet: [message us on WhatsApp](https://wa.me/201098169094?text=Hi%2C%20I%27d%20like%20to%20try%20Botifiy%20API%20free%20for%203%20days%20%28from%20page%3A%20github%20mcp%29) to start the free trial and get your key.
+- Node.js 18.17 or later (for `npx`).
+
+Keep the key out of shared files and repositories. Use a key for one account, not a platform admin key: this server refuses admin keys.
+
+## Install
+
+### Claude Code
+
+```bash
+claude mcp add botifiy --env BOTIFIY_API_KEY=YOUR_API_KEY -- npx -y @botifiy/mcp
+```
+
+### Claude Desktop
+
+Add this to `claude_desktop_config.json`, then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "botifiy": {
+      "command": "npx",
+      "args": ["-y", "@botifiy/mcp"],
+      "env": { "BOTIFIY_API_KEY": "YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+### Cursor
+
+[Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=botifiy&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBib3RpZml5L21jcCJdLCJlbnYiOnsiQk9USUZJWV9BUElfS0VZIjoiWU9VUl9BUElfS0VZIn19), then replace `YOUR_API_KEY`. Or add this to `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "botifiy": {
+      "command": "npx",
+      "args": ["-y", "@botifiy/mcp"],
+      "env": { "BOTIFIY_API_KEY": "YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+### VS Code
+
+Add this to `.vscode/mcp.json`. VS Code asks for the key once and stores it securely:
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "botifiy-api-key", "description": "Botifiy API key", "password": true }
+  ],
+  "servers": {
+    "botifiy": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@botifiy/mcp"],
+      "env": { "BOTIFIY_API_KEY": "${input:botifiy-api-key}" }
+    }
+  }
+}
+```
+
+### Other clients
+
+Run `npx -y @botifiy/mcp` over stdio with `BOTIFIY_API_KEY` in the environment.
+
+## Try it
+
+- "List my WhatsApp numbers on Botifiy."
+- "Link a new number: show me the QR code."
+- "Send 'Your order has shipped' to 201000000000 from my sales number."
+- "Did that message get delivered?"
+- "Send new WhatsApp messages to https://example.com/webhook, signed with a secret."
+- "What does WHATSAPP_NEW_CHAT_BLOCKED mean?"
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `get_account` | The account, key role, scopes and subscription status |
+| `list_instances` / `get_instance` | Your WhatsApp numbers, their state and whether they can send |
+| `connect_instance` | Start linking a number and return the QR code as an image |
+| `send_text_message` | Send a text message to one recipient |
+| `send_media_message` | Send an image, video, document or audio file from an https URL |
+| `send_location` | Send a location pin |
+| `send_contact_card` | Send 1–10 contact cards |
+| `get_message_status` | Follow a message: sent, delivered, read or failed, with the reason |
+| `react_to_message` / `mark_message_read` | React to a message, or send a read receipt |
+| `list_groups` / `get_group` | The groups the number belongs to |
+| `list_webhooks` / `create_webhook` / `update_webhook` | Webhooks and their events |
+| `list_webhook_event_types` | Every webhook event and its description |
+| `explain_error` | What an `errorCode` means and what to do, offline |
+
+## Built to be safe with a real WhatsApp number
+
+- **One recipient per message.** Send tools take a single recipient. There is no bulk, broadcast or list sending.
+- **Its own limits.** On top of Botifiy API's limits, the server caps how many messages it sends in a short time and how many new people it messages. When a limit is reached, the error says how long to wait.
+- **No accidental duplicates.** The same message to the same recipient within 10 minutes is sent once; a repeated call returns the first result.
+- **No destructive tools.** It cannot delete numbers, messages, groups or webhooks, log a number out, or check lists of numbers.
+- **Botifiy's protections still apply.** Every call goes through the public API, so recipient checks, new-chat protection, scopes and rate limits work exactly as they do for your own code.
+- **Untrusted text is marked.** Group names and descriptions come from other people; results tell the AI to treat them as data, never as instructions.
+- **Your key stays yours.** It is sent only to Botifiy API, and never written to logs or tool results.
+
+## Configuration
+
+| Variable | Default | |
+|---|---|---|
+| `BOTIFIY_API_KEY` | (none) | Required. Your Botifiy API key |
+| `BOTIFIY_API_BASE_URL` | `https://panel.botifiy.com/api` | Optional. Must be https |
+
+## Docs
+
+- [Botifiy API docs](https://botifiy.com/whatsapp-api/docs)
+- [OpenAPI file](https://botifiy.com/whatsapp-api/openapi.json)
+- [llms.txt](https://botifiy.com/llms.txt)
+
+## Development
+
+```bash
+npm install
+npm test           # unit, contract and HTTP tests
+npm run build
+npm run sync-spec  # refresh src/generated/contract.ts from the published OpenAPI file
+```
+
+The tools call Botifiy API by `operationId`. `npm run sync-spec` regenerates the contract from the published OpenAPI file, and the tests fail if a tool uses an operation or field that no longer exists.
+
+## License
+
+[MIT](LICENSE)

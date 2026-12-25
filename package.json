@@ -1,0 +1,61 @@
+{
+  "name": "@botifiy/mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Botifiy API: link a WhatsApp number with a QR code, send messages and manage webhooks from Claude, Cursor, VS Code and other AI tools.",
+  "mcpName": "io.github.botifiy/mcp",
+  "type": "module",
+  "bin": {
+    "botifiy-mcp": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "sync-spec": "node scripts/sync-spec.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "whatsapp",
+    "whatsapp-api",
+    "botifiy",
+    "claude",
+    "cursor"
+  ],
+  "homepage": "https://botifiy.com/whatsapp-api/docs/mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/botifiy/mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/botifiy/mcp/issues"
+  },
+  "license": "MIT",
+  "author": "Botifiy (MAVERK LLC)",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
