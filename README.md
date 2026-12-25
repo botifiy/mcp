@@ -4,6 +4,7 @@ Use [Botifiy API](https://botifiy.com/whatsapp-api) from Claude, Cursor, VS Code
 
 [![npm](https://img.shields.io/npm/v/@botifiy/mcp)](https://www.npmjs.com/package/@botifiy/mcp)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Glama MCP server](https://glama.ai/mcp/servers/botifiy/mcp/badges/score.svg)](https://glama.ai/mcp/servers/botifiy/mcp)
 
 > Botifiy API is unofficial and is not affiliated with Meta or WhatsApp. It costs $10 per WhatsApp number per month, with no per-message fees, and you can try it free for 3 days.
 
@@ -150,6 +151,7 @@ You can run the same server yourself with `npx -y @botifiy/mcp --http` (`PORT`, 
 - [Botifiy API docs](https://botifiy.com/whatsapp-api/docs)
 - [OpenAPI file](https://botifiy.com/whatsapp-api/openapi.json)
 - [llms.txt](https://botifiy.com/llms.txt)
+- [Botifiy MCP on Glama](https://glama.ai/mcp/servers/botifiy/mcp): browse the tools before you install
 
 ## Development
 
