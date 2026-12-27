@@ -306,31 +306,19 @@ export const tools: ToolDefinition[] = [
     title: 'Disconnect a number (keeps it linked)',
     description:
       'Stop the WhatsApp connection of an instance while keeping it linked to the phone: it cannot send or receive until you call connect_instance, which reconnects without a new QR code. ' +
-      'Works while the state is connected or reconnecting. To stop a number that is still waiting for its QR scan, use logout_instance. To unlink the number from the phone, use logout_instance as well.',
-    operationIds: ['getInstance', 'disconnectInstance'],
+      'Works while the state is connected or reconnecting, and also while it is starting or waiting for its QR scan (qr), where it cancels linking: connect_instance then shows a new QR code. ' +
+      'In any other state Botifiy answers 409 and nothing changes. To unlink the number from the phone, use logout_instance instead.',
+    operationIds: ['disconnectInstance'],
     bodyFields: [],
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     inputSchema: { instanceId },
-    run: async (args, ctx) => {
-      await ctx.ensureAccount()
-      const current = await ctx.client.call('getInstance', { path: { instanceId: args.instanceId } })
-      const state = (current.body as { instance?: { state?: string } } | null)?.instance?.state
-      // Botifiy API accepts disconnect in "starting" and "qr" too, but the WhatsApp worker cannot apply it there, so it would silently do nothing.
-      if (state !== 'connected' && state !== 'reconnecting') {
-        return json(
-          current.body,
-          state === 'qr' || state === 'starting'
-            ? `Not done: the number is still linking (state "${state}"), and disconnect only works once it is connected. To stop linking, use logout_instance.`
-            : `Not done: disconnect works while the state is connected or reconnecting; it is "${state ?? 'unknown'}". Nothing was changed.`,
-        )
-      }
-      return act(
+    run: async (args, ctx) =>
+      act(
         ctx,
         'disconnectInstance',
         { path: { instanceId: args.instanceId } },
-        'Disconnect requested. Call get_instance until state is "disconnected". connect_instance reconnects it later without a new QR code.',
-      )
-    },
+        'Disconnect requested. Call get_instance until state is "disconnected". connect_instance reconnects it later (with a new QR code if it was never linked).',
+      ),
   },
   {
     name: 'logout_instance',

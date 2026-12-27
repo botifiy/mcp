@@ -322,12 +322,21 @@ test('set_typing_indicator refuses a duration with paused; list_webhook_deliveri
   assert.ok(requests.some((r) => r.url.endsWith('/webhook-events?includeFiltered=true')))
 })
 
-test('disconnect_instance only sends the command when the number is connected or reconnecting', async () => {
-  for (const [state, expected] of [['qr', 0], ['created', 0], ['connected', 1]] as const) {
-    const { impl, requests } = fakeFetch([(r) => (r.method === 'GET' && r.url.endsWith(`/instances/${INSTANCE}`) ? { body: { instance: { id: INSTANCE, name: 'Sales', state } } } : undefined)])
-    const { client } = await connect({ fetch: impl })
-    const result = await client.callTool({ name: 'disconnect_instance', arguments: { instanceId: INSTANCE } })
-    assert.equal(requests.filter((r) => r.url.endsWith('/disconnect')).length, expected, `state ${state}`)
-    if (!expected) assert.match(textOf(result), /Not done/)
-  }
+test('disconnect_instance sends the command and passes a 409 for other states back to the AI', async () => {
+  const { impl, requests } = fakeFetch([
+    (r) => (r.url.endsWith('/disconnect') ? { status: 202, body: { queued: true, action: 'disconnect' } } : undefined),
+  ])
+  const { client } = await connect({ fetch: impl })
+  const result = await client.callTool({ name: 'disconnect_instance', arguments: { instanceId: INSTANCE } })
+  assert.equal(result.isError, undefined)
+  assert.match(textOf(result), /Disconnect requested/)
+  assert.equal(requests.filter((r) => r.url.endsWith('/disconnect')).length, 1)
+
+  const refused = fakeFetch([
+    (r) => (r.url.endsWith('/disconnect') ? { status: 409, body: { error: 'Action is not allowed for the current instance state' } } : undefined),
+  ])
+  const second = await connect({ fetch: refused.impl })
+  const conflict = await second.client.callTool({ name: 'disconnect_instance', arguments: { instanceId: INSTANCE } })
+  assert.equal(conflict.isError, true)
+  assert.match(textOf(conflict), /not allowed for the current instance state/)
 })

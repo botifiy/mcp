@@ -3,7 +3,7 @@
   "name": "io.github.botifiy/mcp",
   "title": "Botifiy API (WhatsApp)",
   "description": "Manage WhatsApp numbers linked by QR code: messages, buttons, lists, polls, groups and webhooks.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "websiteUrl": "https://botifiy.com/whatsapp-api/docs/mcp",
   "icons": [
     {
@@ -22,7 +22,7 @@
     {
       "registryType": "npm",
       "identifier": "@botifiy/mcp",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "transport": {
         "type": "stdio"
       },

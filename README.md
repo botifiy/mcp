@@ -124,7 +124,7 @@ You can run the same server yourself with `npx -y @botifiy/mcp --http` (`PORT`, 
 | `list_instances`, `get_instance` | Your WhatsApp numbers, their state, and whether they can send |
 | `create_instance` | Add a number to your account, up to your plan's limit |
 | `connect_instance`, `get_qr_code` | Link a number and show the QR code as an image, or reconnect a disconnected number |
-| `disconnect_instance` | Disconnect a connected number and keep it linked |
+| `disconnect_instance` | Disconnect a number and keep it linked, or cancel linking while it waits for the QR scan |
 | `recover_instance` | Reset a number that is stuck, and reconnect it |
 | `logout_instance` | Unlink a number from the phone (asks for the number's exact name) |
 | `delete_instance` | Delete a number (asks for the number's exact name) |
