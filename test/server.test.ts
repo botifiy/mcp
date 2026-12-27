@@ -185,3 +185,17 @@ test('the API key never appears in a tool result', async () => {
     assert.ok(!text.includes('btf_test_key_123456'), `${name} leaked the key`)
   }
 })
+
+test('serverInfo carries the title, website and the Botifiy logo', async () => {
+  const { impl } = fakeFetch()
+  const { client } = await connect({ fetch: impl })
+  const info = client.getServerVersion()!
+  assert.equal(info.title, 'Botifiy API')
+  assert.equal(info.websiteUrl, 'https://botifiy.com/whatsapp-api/docs/mcp')
+  const icons = info.icons ?? []
+  assert.ok(icons.some((i) => i.src.startsWith('data:image/png;base64,') && i.sizes?.includes('64x64')))
+  assert.ok(icons.some((i) => i.src === 'https://botifiy.com/brand/botifiy-icon-256.png'))
+  const inline = icons.find((i) => i.src.startsWith('data:'))!
+  const png = Buffer.from(inline.src.split(',')[1] ?? '', 'base64')
+  assert.deepEqual([...png.subarray(1, 4)], [0x50, 0x4e, 0x47]) // "PNG"
+})

@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { BotifiyClient } from './client.js'
 import { describeFailure } from './errors.js'
 import { SendGuard } from './guard.js'
+import { SERVER_ICONS } from './icon.js'
 import { tools, type ToolContext } from './tools.js'
 import { VERSION } from './version.js'
 
@@ -30,7 +31,16 @@ export type ServerOptions = {
 export class AccessError extends Error {}
 
 export function createBotifiyServer(options: ServerOptions): McpServer {
-  const server = new McpServer({ name: 'botifiy', title: 'Botifiy API', version: VERSION }, { instructions: SERVER_INSTRUCTIONS })
+  const server = new McpServer(
+    {
+      name: 'botifiy',
+      title: 'Botifiy API',
+      version: VERSION,
+      websiteUrl: 'https://botifiy.com/whatsapp-api/docs/mcp',
+      icons: SERVER_ICONS,
+    },
+    { instructions: SERVER_INSTRUCTIONS },
+  )
   const apiKey = options.apiKey?.trim()
   const client = apiKey
     ? new BotifiyClient({

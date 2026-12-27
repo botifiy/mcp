@@ -20,7 +20,7 @@ Keep the key out of shared files and repositories. Use a key for one account, no
 ### Claude Code
 
 ```bash
-claude mcp add botifiy --env BOTIFIY_API_KEY=YOUR_API_KEY -- npx -y @botifiy/mcp
+claude mcp add Botifiy --env BOTIFIY_API_KEY=YOUR_API_KEY -- npx -y @botifiy/mcp
 ```
 
 ### Claude Desktop
@@ -30,7 +30,7 @@ Add this to `claude_desktop_config.json`, then restart Claude Desktop:
 ```json
 {
   "mcpServers": {
-    "botifiy": {
+    "Botifiy": {
       "command": "npx",
       "args": ["-y", "@botifiy/mcp"],
       "env": { "BOTIFIY_API_KEY": "YOUR_API_KEY" }
@@ -41,12 +41,12 @@ Add this to `claude_desktop_config.json`, then restart Claude Desktop:
 
 ### Cursor
 
-[Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=botifiy&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBib3RpZml5L21jcCJdLCJlbnYiOnsiQk9USUZJWV9BUElfS0VZIjoiWU9VUl9BUElfS0VZIn19), then replace `YOUR_API_KEY`. Or add this to `~/.cursor/mcp.json`:
+[Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=Botifiy&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBib3RpZml5L21jcCJdLCJlbnYiOnsiQk9USUZJWV9BUElfS0VZIjoiWU9VUl9BUElfS0VZIn19), then replace `YOUR_API_KEY`. Or add this to `~/.cursor/mcp.json`:
 
 ```json
 {
   "mcpServers": {
-    "botifiy": {
+    "Botifiy": {
       "command": "npx",
       "args": ["-y", "@botifiy/mcp"],
       "env": { "BOTIFIY_API_KEY": "YOUR_API_KEY" }
@@ -65,7 +65,7 @@ Add this to `.vscode/mcp.json`. VS Code asks for the key once and stores it secu
     { "type": "promptString", "id": "botifiy-api-key", "description": "Botifiy API key", "password": true }
   ],
   "servers": {
-    "botifiy": {
+    "Botifiy": {
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "@botifiy/mcp"],
@@ -84,7 +84,7 @@ Run `npx -y @botifiy/mcp` over stdio with `BOTIFIY_API_KEY` in the environment.
 Nothing to install: point a client that supports HTTP MCP servers and custom headers at `https://panel.botifiy.com/mcp`, with your key in the `Authorization` header. The key is passed to Botifiy API with each request and never stored. Same tools, same protections.
 
 ```bash
-claude mcp add --transport http botifiy https://panel.botifiy.com/mcp --header "Authorization: Bearer YOUR_API_KEY"
+claude mcp add --transport http Botifiy https://panel.botifiy.com/mcp --header "Authorization: Bearer YOUR_API_KEY"
 ```
 
 Cursor (`~/.cursor/mcp.json`):
@@ -92,7 +92,7 @@ Cursor (`~/.cursor/mcp.json`):
 ```json
 {
   "mcpServers": {
-    "botifiy": {
+    "Botifiy": {
       "url": "https://panel.botifiy.com/mcp",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
