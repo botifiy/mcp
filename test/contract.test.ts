@@ -40,16 +40,27 @@ test('send tools take exactly one recipient, never a list', () => {
   }
 })
 
-test('v1 has no destructive or bulk tools (plan Q15)', () => {
-  const names = tools.map((t) => t.name)
-  for (const banned of ['delete_instance', 'logout_instance', 'disconnect_instance', 'delete_message', 'leave_group', 'remove_group_participants', 'delete_webhook', 'check_whatsapp_numbers', 'replay_webhook_event', 'create_group', 'add_group_participants']) {
-    assert.ok(!names.includes(banned), `${banned} must not be in v1`)
+const DESTRUCTIVE = ['logout_instance', 'delete_instance', 'delete_message', 'delete_webhook', 'leave_group', 'remove_group_participants']
+
+test('exactly the tools that cannot be undone are marked destructive and ask for confirmation', () => {
+  const marked = tools.filter((t) => t.annotations.destructiveHint === true).map((t) => t.name).sort()
+  assert.deepEqual(marked, [...DESTRUCTIVE].sort())
+  for (const tool of tools.filter((t) => DESTRUCTIVE.includes(t.name))) {
+    assert.equal(tool.annotations.readOnlyHint, false)
+    assert.match(tool.description, /ask the user|confirm/i, `${tool.name} must tell the AI to ask the user first`)
   }
+  for (const name of ['logout_instance', 'delete_instance']) {
+    const tool = tools.find((t) => t.name === name)!
+    assert.ok('confirmName' in tool.inputSchema, `${name} must require confirmName`)
+    assert.equal(tool.operationIds[0], 'getInstance', `${name} must read the instance name before acting`)
+  }
+})
+
+test('every public API operation has a tool, except the generic media endpoint', () => {
   const called = new Set<string>(tools.flatMap((t) => t.operationIds))
-  for (const banned of ['deleteInstance', 'logoutInstance', 'disconnectInstance', 'deleteMessage', 'leaveGroup', 'removeGroupParticipants', 'deleteWebhook', 'checkWhatsAppNumbers', 'createGroup', 'addGroupParticipants']) {
-    assert.ok(!called.has(banned), `no tool may call ${banned}`)
-  }
-  for (const tool of tools) assert.notEqual(tool.annotations.destructiveHint, true, `${tool.name} is marked destructive`)
+  // sendMediaMessage only covers image and video, which sendImageMessage and sendVideoMessage already do.
+  const missing = Object.keys(operations).filter((id) => !called.has(id) && id !== 'sendMediaMessage')
+  assert.deepEqual(missing, [])
 })
 
 test('tool names are unique snake_case, and read-only tools say so', () => {

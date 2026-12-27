@@ -199,3 +199,135 @@ test('serverInfo carries the title, website and the Botifiy logo', async () => {
   const png = Buffer.from(inline.src.split(',')[1] ?? '', 'base64')
   assert.deepEqual([...png.subarray(1, 4)], [0x50, 0x4e, 0x47]) // "PNG"
 })
+
+const NAMED_INSTANCE = (r: { url: string; method: string }) =>
+  r.method === 'GET' && r.url.endsWith(`/instances/${INSTANCE}`) ? { body: { instance: { id: INSTANCE, name: 'Sales', state: 'connected' } } } : undefined
+
+test('delete_instance and logout_instance act only when confirmName is the exact instance name', async () => {
+  for (const [tool, path, method] of [
+    ['delete_instance', `/instances/${INSTANCE}`, 'DELETE'],
+    ['logout_instance', `/instances/${INSTANCE}/logout`, 'POST'],
+  ] as const) {
+    const { impl, requests } = fakeFetch([NAMED_INSTANCE, (r) => (r.method === method && r.url.endsWith(path) ? { status: 202, body: { queued: true } } : undefined)])
+    const { client } = await connect({ fetch: impl })
+    const wrong = await client.callTool({ name: tool, arguments: { instanceId: INSTANCE, confirmName: 'sales ' } })
+    assert.equal(wrong.isError, true)
+    assert.match(textOf(wrong), /does not match/)
+    assert.equal(requests.filter((r) => r.method === method && r.url.endsWith(path)).length, 0, `${tool} acted without the right name`)
+    const right = await client.callTool({ name: tool, arguments: { instanceId: INSTANCE, confirmName: 'Sales' } })
+    assert.equal(right.isError, undefined)
+    assert.equal(requests.filter((r) => r.method === method && r.url.endsWith(path)).length, 1)
+  }
+})
+
+test('create_instance sends the name; get_qr_code returns the PNG, or explains a 404', async () => {
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])
+  const { impl, requests } = fakeFetch([
+    (r) => (r.method === 'POST' && r.url.endsWith('/instances') ? { status: 201, body: { instance: { id: INSTANCE, name: 'Sales', state: 'created' } } } : undefined),
+    (r) => (r.url.endsWith(`/instances/${INSTANCE}/qr`) ? { bytes: png } : undefined),
+  ])
+  const { client } = await connect({ fetch: impl })
+  const created = await client.callTool({ name: 'create_instance', arguments: { name: 'Sales' } })
+  assert.match(textOf(created), /connect_instance/)
+  assert.deepEqual(requests.find((r) => r.url.endsWith('/instances') && r.method === 'POST')!.body, { name: 'Sales' })
+  const qr = await client.callTool({ name: 'get_qr_code', arguments: { instanceId: INSTANCE } })
+  const image = (qr.content as Array<{ type: string; data?: string }>).find((c) => c.type === 'image')!
+  assert.deepEqual([...Buffer.from(image.data!, 'base64')], [...png])
+
+  const missing = fakeFetch([(r) => (r.url.endsWith('/qr') ? { status: 404, body: { error: 'QR code not available for this instance' } } : undefined)])
+  const second = await connect({ fetch: missing.impl })
+  const none = await second.client.callTool({ name: 'get_qr_code', arguments: { instanceId: INSTANCE } })
+  assert.equal(none.isError, undefined)
+  assert.match(textOf(none), /No QR code right now/)
+})
+
+test('send_buttons checks each button and picks the WhatsApp format', async () => {
+  const { impl, requests } = fakeFetch([(r) => (r.url.endsWith('/interactive-buttons') ? { body: { success: true, messageId: 'm1' } } : undefined)])
+  const { client } = await connect({ fetch: impl })
+  const base = { instanceId: INSTANCE, to: '201000000000', bodyText: 'Pick one' }
+  const bad = await client.callTool({ name: 'send_buttons', arguments: { ...base, buttons: [{ type: 'reply', displayText: 'Yes' }] } })
+  assert.equal(bad.isError, true)
+  assert.match(textOf(bad), /needs id/)
+  await client.callTool({ name: 'send_buttons', arguments: { ...base, buttons: [{ type: 'reply', displayText: 'Yes', id: 'yes' }, { type: 'reply', displayText: 'No', id: 'no' }] } })
+  await client.callTool({
+    name: 'send_buttons',
+    arguments: { ...base, bodyText: 'Visit or call', buttons: [{ type: 'url', displayText: 'Site', url: 'https://example.com', id: 'ignored' }, { type: 'call', displayText: 'Call', phoneNumber: '201000000000' }] },
+  })
+  const sent = requests.filter((r) => r.url.endsWith('/interactive-buttons')).map((r) => r.body as any)
+  assert.equal(sent.length, 2)
+  assert.equal(sent[0].compatibilityMode, 'web_safe')
+  assert.equal(sent[1].compatibilityMode, 'native_flow_advanced')
+  assert.deepEqual(sent[1].buttons[0], { type: 'url', displayText: 'Site', url: 'https://example.com' })
+  assert.equal(sent[1].remoteJid, '201000000000')
+})
+
+test('send_list allows 10 options in total; send_poll maps question and options', async () => {
+  const { impl, requests } = fakeFetch()
+  const { client } = await connect({ fetch: impl })
+  const rows = (n: number, prefix: string) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, title: `Option ${i}` }))
+  const tooMany = await client.callTool({
+    name: 'send_list',
+    arguments: { instanceId: INSTANCE, to: '201000000000', title: 'Menu', description: 'Choose', buttonText: 'Open', sections: [{ rows: rows(6, 'a') }, { rows: rows(5, 'b') }] },
+  })
+  assert.equal(tooMany.isError, true)
+  assert.match(textOf(tooMany), /at most 10 options/)
+  assert.equal(requests.filter((r) => r.url.endsWith('/messages/list')).length, 0)
+
+  await client.callTool({ name: 'send_poll', arguments: { instanceId: INSTANCE, to: '201000000000', question: 'Lunch?', options: ['Pizza', 'Salad'], selectableCount: 1 } })
+  const poll = requests.find((r) => r.url.endsWith('/messages/poll'))!.body as any
+  assert.deepEqual({ name: poll.name, values: poll.values, selectableCount: poll.selectableCount }, { name: 'Lunch?', values: ['Pizza', 'Salad'], selectableCount: 1 })
+  const tooManyPicks = await client.callTool({ name: 'send_poll', arguments: { instanceId: INSTANCE, to: '201000000000', question: 'Q', options: ['A', 'B'], selectableCount: 3 } })
+  assert.equal(tooManyPicks.isError, true)
+})
+
+test('send_media_message sends voice notes and stickers to their own endpoints, without captions', async () => {
+  const { impl, requests } = fakeFetch()
+  const { client } = await connect({ fetch: impl })
+  const args = { instanceId: INSTANCE, to: '201000000000', mediaUrl: 'https://example.com/note.ogg' }
+  await client.callTool({ name: 'send_media_message', arguments: { ...args, type: 'voice' } })
+  await client.callTool({ name: 'send_media_message', arguments: { ...args, type: 'sticker', mediaUrl: 'https://example.com/s.webp' } })
+  assert.ok(requests.some((r) => r.url.endsWith('/messages/voice')))
+  assert.ok(requests.some((r) => r.url.endsWith('/messages/sticker')))
+  const captioned = await client.callTool({ name: 'send_media_message', arguments: { ...args, type: 'voice', caption: 'hi' } })
+  assert.equal(captioned.isError, true)
+  assert.match(textOf(captioned), /caption cannot be sent with voice/)
+})
+
+test('update_group calls the subject and description endpoints it needs', async () => {
+  const { impl, requests } = fakeFetch()
+  const { client } = await connect({ fetch: impl })
+  await client.callTool({ name: 'update_group', arguments: { instanceId: INSTANCE, groupJid: '120363000000000000@g.us', subject: 'Team', description: '' } })
+  const urls = requests.map((r) => r.url)
+  assert.ok(urls.some((u) => u.endsWith('/groups/120363000000000000%40g.us/subject')))
+  assert.ok(urls.some((u) => u.endsWith('/groups/120363000000000000%40g.us/description')))
+})
+
+test('a group or number request still running says so instead of inviting a retry', async () => {
+  const { impl } = fakeFetch([
+    (r) => (r.url.endsWith('/contacts/whatsapp-numbers') ? { status: 202, body: { queued: true, requestId: 'r1', status: 'timeout' } } : undefined),
+  ])
+  const { client } = await connect({ fetch: impl })
+  const result = await client.callTool({ name: 'check_whatsapp_numbers', arguments: { instanceId: INSTANCE, numbers: ['201000000000'] } })
+  assert.match(textOf(result), /Do not repeat the call/)
+})
+
+test('set_typing_indicator refuses a duration with paused; list_webhook_deliveries passes includeFiltered', async () => {
+  const { impl, requests } = fakeFetch()
+  const { client } = await connect({ fetch: impl })
+  const paused = await client.callTool({ name: 'set_typing_indicator', arguments: { instanceId: INSTANCE, to: '201000000000', presence: 'paused', durationSeconds: 3 } })
+  assert.equal(paused.isError, true)
+  await client.callTool({ name: 'set_typing_indicator', arguments: { instanceId: INSTANCE, to: '201000000000', presence: 'composing', durationSeconds: 2.5 } })
+  assert.deepEqual(requests.find((r) => r.url.endsWith('/presence'))!.body, { remoteJid: '201000000000', presence: 'composing', durationSeconds: 2.5 })
+  await client.callTool({ name: 'list_webhook_deliveries', arguments: { instanceId: INSTANCE, includeFiltered: true } })
+  assert.ok(requests.some((r) => r.url.endsWith('/webhook-events?includeFiltered=true')))
+})
+
+test('disconnect_instance only sends the command when the number is connected or reconnecting', async () => {
+  for (const [state, expected] of [['qr', 0], ['created', 0], ['connected', 1]] as const) {
+    const { impl, requests } = fakeFetch([(r) => (r.method === 'GET' && r.url.endsWith(`/instances/${INSTANCE}`) ? { body: { instance: { id: INSTANCE, name: 'Sales', state } } } : undefined)])
+    const { client } = await connect({ fetch: impl })
+    const result = await client.callTool({ name: 'disconnect_instance', arguments: { instanceId: INSTANCE } })
+    assert.equal(requests.filter((r) => r.url.endsWith('/disconnect')).length, expected, `state ${state}`)
+    if (!expected) assert.match(textOf(result), /Not done/)
+  }
+})
